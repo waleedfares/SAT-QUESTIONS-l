@@ -50,44 +50,61 @@ button:disabled { opacity: .55; cursor: default; }
 .code-input, code { font-family: ui-monospace, Consolas, monospace; letter-spacing: .075em; }
 .error-text { margin-top: .7rem; font-size: .88rem; color: #ffb2a3; overflow-wrap: anywhere; }
 .sign-in { display: grid; min-height: 100svh; align-content: center; padding-block: 2rem; }
-.sign-in-card {
-  display: grid; width: min(100%, 58rem); margin-inline: auto; overflow: hidden;
-  background: var(--panel); border: 1px solid var(--border); border-radius: 1.25rem;
+.buyer-entry {
+  display: grid; min-height: 100svh; place-items: center; padding: 1.25rem 1rem;
+  background: radial-gradient(ellipse at 50% 0%, #1c2418, transparent 65%);
 }
-.sign-in-content { padding: clamp(1.6rem, 6vw, 4rem); }
-.sign-in-content h1 {
-  font-size: clamp(2.5rem, 5.8vw, 4.6rem); font-weight: 800; line-height: .97; letter-spacing: -.075em;
+.buyer-card {
+  width: min(100%, 29rem); padding: clamp(1.35rem, 5.5vw, 2.75rem);
+  background: linear-gradient(155deg, #1d221b, var(--panel) 70%);
+  border: 1px solid #3b4536; border-radius: 1.25rem;
+  box-shadow: 0 1.4rem 4.5rem #080b0780;
 }
-.sign-in-content p.muted { max-width: 23rem; margin-top: 1.25rem; line-height: 1.6; }
-.google-button { margin-top: 1.55rem; min-height: 3rem; }
+.buyer-card h1 {
+  font-weight: 750; line-height: 1.1; letter-spacing: -.06em; text-wrap: balance;
+  font-size: clamp(1.85rem, 6vw, 2.65rem);
+}
+.login-card { text-align: center; }
+.login-card .google-button { width: 100%; margin-top: 1.65rem; min-height: 3.2rem; }
 .google-mark {
   display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem;
-  background: #f5faee; border-radius: 50%; font-weight: 800; color: #254623;
+  background: #f5faee; border-radius: 50%; font-weight: 800; color: #2d5da7;
 }
-.library-art {
-  position: relative; display: grid; place-items: center; min-height: 11rem; overflow: hidden;
-  background: radial-gradient(ellipse at center, #3b4b2b, #232a21 72%);
+.activation-card h1 { margin-top: 1rem; }
+.activation-help { margin-top: .65rem; color: var(--muted); line-height: 1.55; }
+.activation-form { display: grid; gap: .85rem; margin-top: 1.45rem; }
+.activation-form .field { min-height: 3.05rem; font-size: 1rem; }
+.activation-form .field::placeholder { font: inherit; letter-spacing: normal; }
+.activation-form .btn { min-height: 3.05rem; }
+.buyer-account { display: flex; align-items: center; justify-content: space-between; gap: .85rem; }
+.buyer-account .btn { flex: none; min-height: 2.75rem; }
+.buyer-account .identity > div { overflow-wrap: anywhere; }
+.activation-account { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1.45rem; }
+.buyer-library {
+  width: min(100% - 2rem, 56rem); margin-inline: auto;
+  padding-block: clamp(1.25rem, 5vw, 3.75rem);
 }
-.art-grid {
-  position: absolute; inset: 0; opacity: .43;
-  background-image: linear-gradient(#a7c88f24 1px, transparent 1px), linear-gradient(90deg, #a7c88f24 1px, transparent 1px);
-  background-size: 1.5rem 1.5rem; mask-image: radial-gradient(ellipse, black, transparent 85%);
+.library-account {
+  background: #171b17; border: 1px solid var(--border); border-radius: .85rem;
+  padding: .65rem .75rem;
 }
-.art-paper {
-  position: absolute; width: 6.5rem; height: 8rem; border: 1px solid #d8f69c87;
-  border-radius: .6rem; box-shadow: .25rem .55rem 1.4rem #08100670;
+.library-content { margin-top: clamp(1.6rem, 5vw, 3.1rem); }
+.library-heading {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: .45rem 1rem; margin-bottom: 1.15rem;
 }
-.art-paper-back { background: #455935; transform: translate(-24%, 4%) rotate(-19deg); }
-.art-paper-middle { background: #728954; transform: translate(23%, -4%) rotate(17deg); }
-.art-paper-front {
-  background: #d8f69c; transform: rotate(-5deg); padding: 1.15rem .85rem;
-  display: flex; flex-direction: column; gap: .48rem;
+.library-count { color: var(--muted); font-size: .875rem; }
+.buyer-files .empty {
+  display: grid; min-height: 8.75rem; place-items: center;
+  padding: 1rem; background: #141714; border: 1px dashed #3a4436;
+  border-radius: .85rem; text-align: center;
 }
-.art-paper-front i { display: block; width: 90%; height: .2rem; border-radius: 1rem; background: #597447; }
-.art-paper-front i:first-child { width: 65%; height: .48rem; margin-bottom: .48rem; background: #293c22; }
-.art-paper-front i:last-child { width: 63%; }
+.buyer-files .file-list { display: grid; gap: .65rem; margin: 0; }
+.buyer-files .file-row { border: 1px solid var(--border); border-radius: .85rem; padding: .85rem; background: var(--panel); }
+.buyer-files .file-actions .btn { min-height: 2.75rem; }
+.btn-file-download { background: #263521; color: var(--accent); border-color: #465a3d; }
+.btn-file-download:hover:not(:disabled) { background: #33482b; border-color: #59744e; }
 .admin-login { width: min(100%, 27rem); margin-inline: auto; padding: clamp(1.5rem, 6vw, 2.5rem); }
-.account-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .9rem; padding: 1rem 1.3rem; }
 .identity { display: flex; min-width: 0; align-items: center; gap: .7rem; }
 .identity-name { font-weight: 650; overflow-wrap: anywhere; }
 .avatar { display: inline-grid; flex: none; width: 2.35rem; height: 2.35rem; border-radius: 50%; object-fit: cover; }
@@ -107,6 +124,7 @@ button:disabled { opacity: .55; cursor: default; }
   gap: .7rem 1rem; border-top: 1px solid var(--border); padding-block: .85rem;
 }
 .file-row:first-child { border-top: 0; }
+.buyer-files .file-row:first-child { border-top: 1px solid var(--border); }
 .file-type {
   display: grid; place-items: center; width: 2.6rem; height: 2.85rem; flex: none;
   border: 1px solid #445438; border-radius: .45rem; background: #272f22; color: var(--accent);
@@ -137,11 +155,12 @@ button:disabled { opacity: .55; cursor: default; }
 }
 .toast-error { background: #482c24; color: #ffe1d9; border-color: #745044; }
 @media (min-width: 42rem) {
-  .sign-in-card { grid-template-columns: 1.28fr 1fr; }
-  .library-art { min-height: 24rem; }
-  .art-paper { width: 10rem; height: 13rem; border-radius: .9rem; }
-  .art-paper-front { padding: 2rem 1.4rem; gap: .75rem; }
+  .library-account, .buyer-files .file-row { padding: .85rem 1.1rem; }
   .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 35rem) {
+  .buyer-files .file-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+  .buyer-files .file-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 62rem) {
   .stat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }

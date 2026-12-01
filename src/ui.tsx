@@ -119,11 +119,11 @@ export function FileList({ rows, pb, notify, onDelete, pending }: {
                 <div className="muted text-sm">{sizeLabel(file.size)} · {dateLabel(file.created)}</div>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="file-actions flex flex-wrap gap-2">
               {!onDelete && <button className="btn btn-secondary btn-small" disabled={!!opening} onClick={() => void open(false)}>
                 {opening?.id === file.id && !opening.download ? 'Opening…' : 'View'}
               </button>}
-              <button className="btn btn-secondary btn-small" disabled={!!opening} onClick={() => void open(true)}>
+              <button className={`btn ${onDelete ? 'btn-secondary' : 'btn-file-download'} btn-small`} disabled={!!opening} onClick={() => void open(true)}>
                 {opening?.id === file.id && opening.download ? 'Downloading…' : 'Download'}
               </button>
               {onDelete && <button className="btn btn-danger btn-small" disabled={pending} onClick={() => onDelete(file)}>Delete</button>}

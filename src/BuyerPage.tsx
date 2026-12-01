@@ -98,63 +98,64 @@ export default function BuyerPage() {
 
   return (
     <>
-      {checking ? <main className="shell main-space muted">Checking session…</main> : !record ? (
-        <main className="shell sign-in">
-          <div className="sign-in-card">
-            <section className="sign-in-content">
-              <h1>Questions<br className="hidden sm:block" /> Library</h1>
-              <p className="muted">Sign in with Google to activate your code and access the shared library.</p>
-              <button className="btn btn-primary google-button" disabled={pending} onClick={() => void login()}>
-                <span className="google-mark" aria-hidden="true">G</span>
-                {pending ? 'Connecting…' : 'Login with Google'}
+      {checking ? (
+        <main className="buyer-entry">
+          <p className="muted" role="status">Checking session…</p>
+        </main>
+      ) : !record ? (
+        <main className="buyer-entry">
+          <section className="buyer-card login-card" aria-labelledby="login-title">
+            <h1 id="login-title">Questions Library</h1>
+            <button className="btn btn-primary google-button" disabled={pending} onClick={() => void login()}>
+              <span className="google-mark" aria-hidden="true">G</span>
+              {pending ? 'Connecting…' : 'Login with Google'}
+            </button>
+            <ErrorText>{error}</ErrorText>
+          </section>
+        </main>
+      ) : !record.is_active ? (
+        <main className="buyer-entry">
+          <section className="buyer-card activation-card" aria-labelledby="activation-title">
+            <Status active={false} />
+            <h1 id="activation-title">Activate your library</h1>
+            <p className="activation-help" id="activation-help">Use the 8-character code you received with your purchase.</p>
+            <form className="activation-form" onSubmit={(event) => void activate(event)}>
+              <label className="field-label">
+                Enter code
+                <input
+                  className="field code-input" value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/\s/g, '').toUpperCase().slice(0, 8))}
+                  placeholder="8-character code" autoCapitalize="characters" spellCheck={false}
+                  aria-describedby="activation-help" autoComplete="off" required
+                />
+              </label>
+              <button className="btn btn-primary" type="submit" disabled={pending || code.length !== 8}>
+                {pending ? 'Activating…' : 'Activate library'}
               </button>
-              <ErrorText>{error}</ErrorText>
-            </section>
-            <div className="library-art" aria-hidden="true">
-              <div className="art-grid" />
-              <div className="art-paper art-paper-back" />
-              <div className="art-paper art-paper-middle" />
-              <div className="art-paper art-paper-front">
-                <i /><i /><i /><i /><i />
-              </div>
+            </form>
+            <ErrorText>{error}</ErrorText>
+            <div className="buyer-account activation-account">
+              <Identity name={record.name} email={record.email} avatar={record.avatar} />
+              <button className="btn btn-secondary btn-small" onClick={logout}>Log out</button>
             </div>
-          </div>
+          </section>
         </main>
       ) : (
-        <main className="shell main-space">
-          <div className="dashboard-heading">
-            <h1 className="page-title">Your library</h1>
+        <main className="buyer-library">
+          <div className="buyer-account library-account">
+            <Identity name={record.name} email={record.email} avatar={record.avatar} />
             <button className="btn btn-secondary btn-small" onClick={logout}>Log out</button>
           </div>
-          <div className="panel account-panel">
-            <Identity name={record.name} email={record.email} avatar={record.avatar} />
-            <Status active={record.is_active} />
-          </div>
-          {!record.is_active ? (
-            <section className="panel section-panel mt-5">
-              <h2>Activate access</h2>
-              <form className="mt-4 flex flex-col items-start gap-3 sm:flex-row sm:items-end" onSubmit={(event) => void activate(event)}>
-                <label className="field-label w-full sm:w-64">
-                  Enter code
-                  <input
-                    className="field code-input" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())}
-                    placeholder="8-character code" autoCapitalize="characters" spellCheck={false}
-                    autoComplete="off" maxLength={8} required
-                  />
-                </label>
-                <button className="btn btn-primary" type="submit" disabled={pending || code.length !== 8}>
-                  {pending ? 'Activating…' : 'Activate'}
-                </button>
-              </form>
-              <ErrorText>{error}</ErrorText>
-            </section>
-          ) : (
-            <section className="panel section-panel mt-5">
-              <h2>Library files</h2>
+          <section aria-labelledby="library-title" className="library-content">
+            <div className="library-heading">
+              <h1 id="library-title" className="page-title">Your library</h1>
+              {!!files?.length && <span className="library-count">{files.length} {files.length === 1 ? 'file' : 'files'}</span>}
+            </div>
+            <div className="buyer-files" aria-busy={!files && !fileError}>
               <ErrorText>{fileError}</ErrorText>
-              {files ? <FileList rows={files} pb={buyerPB} notify={notify} /> : !fileError && <p className="empty">Loading files…</p>}
-            </section>
-          )}
+              {files ? <FileList rows={files} pb={buyerPB} notify={notify} /> : !fileError && <p className="empty" role="status">Loading files…</p>}
+            </div>
+          </section>
         </main>
       )}
       {toast}
