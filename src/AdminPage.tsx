@@ -121,9 +121,9 @@ function AdminDashboard({ email }: { email: string }) {
   function userAction(action: AdminAction, id: string) {
     void change(async () => {
       await adminPB.send('/api/admin-action', { method: 'POST', body: { action, id } });
-      if (action === 'delete-user') return 'Buyer deleted';
-      return action === 'reactivate' ? 'Buyer reactivated' : 'Buyer deactivated';
-    }, 'Could not update this buyer.');
+      if (action === 'delete-user') return 'User deleted';
+      return action === 'reactivate' ? 'User reactivated' : 'User deactivated';
+    }, 'Could not update this user.');
   }
 
   function deleteCode(code: ActivationCode) {
@@ -217,13 +217,13 @@ function AdminDashboard({ email }: { email: string }) {
         ))}
       </dl>
 
-        <section className="panel section-panel mt-5">
+        <section className="panel section-panel admin-section">
           <h2>Activation codes</h2>
-          <div className="mt-4 flex flex-wrap items-end gap-3">
+          <div className="code-controls">
             <label className="field-label w-full sm:w-60">Label <span className="muted">(optional)</span>
               <input className="field" value={label} onChange={(event) => setLabel(event.target.value)} maxLength={200} />
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div className="code-buttons">
               {[1, 10, 50].map((count) => (
                 <button key={count} className={`btn ${count === 1 ? 'btn-primary' : 'btn-secondary'}`} disabled={pending} onClick={() => generate(count)}>
                   Generate {count}
@@ -236,7 +236,7 @@ function AdminDashboard({ email }: { email: string }) {
             <p className="empty">No codes yet</p>
           ) : (
             <div className="table-wrap">
-              <table className="data-table">
+              <table className="data-table code-table">
                 <thead><tr><th>Code</th><th>Label</th><th>Status</th><th>Linked to</th><th>Actions</th></tr></thead>
                 <tbody>
                   {data.codes.map((code) => {
@@ -244,24 +244,24 @@ function AdminDashboard({ email }: { email: string }) {
                     const fullCode = code.code_value;
                     return (
                       <tr key={code.id}>
-                        <td>
+                        <td className="code-cell">
                           <div className="code-pair">
                             <code>{fullCode || code.code_preview}</code>
                             {fullCode && <button className="btn btn-secondary btn-small" aria-label={`Copy code ${fullCode}`}
                               onClick={() => void copyCodes([fullCode])}>Copy</button>}
                           </div>
                         </td>
-                        <td>{code.label || '–'}</td>
-                        <td><span className={`pill ${code.status === 'unused' ? 'pill-positive' : 'pill-neutral'}`}><i />
+                        <td className={`code-label${code.label ? '' : ' empty-meta'}`}>{code.label || '–'}</td>
+                        <td className="row-status"><span className={`pill ${code.status === 'unused' ? 'pill-positive' : 'pill-neutral'}`}><i />
                           {code.status === 'unused' ? 'Unused' : 'Used'}
                         </span></td>
-                        <td>{code.used_at ? (
+                        <td className={`code-user${code.used_at ? '' : ' empty-meta'}`}>{code.used_at ? (
                           <div>
                             <Identity name={linked?.name || code.used_by_name} email={linked?.email || code.used_by_email} avatar={linked?.avatar || code.used_by_avatar} />
                             <div className="muted mt-1 text-xs">{dateLabel(code.used_at)}{!code.used_by && ' · Account deleted'}</div>
                           </div>
                         ) : '–'}</td>
-                        <td>{code.status === 'unused' ? (
+                        <td className={`row-actions${code.status !== 'unused' && !code.used_by ? ' empty-meta' : ''}`}>{code.status === 'unused' ? (
                           <button className="btn btn-danger btn-small" disabled={pending} onClick={() => deleteCode(code)}>Delete</button>
                         ) : code.used_by ? (
                           <button className="btn btn-secondary btn-small" disabled={pending || linked?.is_active === false}
@@ -276,19 +276,19 @@ function AdminDashboard({ email }: { email: string }) {
           )}
         </section>
 
-        <section className="panel section-panel mt-5">
+        <section className="panel section-panel admin-section">
           <h2>Users</h2>
           {!data ? <p className="empty">{loadError ? 'Users unavailable' : 'Loading users…'}</p> : !data.users.length ? (
             <p className="empty">No users yet</p>
           ) : (
             <div className="table-wrap">
-              <table className="data-table">
+              <table className="data-table user-table">
                 <thead><tr><th>User</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>{data.users.map((user) => (
                   <tr key={user.id}>
-                    <td><Identity name={user.name} email={user.email} avatar={user.avatar} /></td>
-                    <td><Status active={user.is_active} /></td>
-                    <td><div className="flex flex-wrap gap-2">
+                    <td className="user-cell"><Identity name={user.name} email={user.email} avatar={user.avatar} /></td>
+                    <td className="row-status"><Status active={user.is_active} /></td>
+                    <td className="row-actions"><div className="flex flex-wrap gap-2">
                       {user.is_active ? (
                         <button className="btn btn-secondary btn-small" disabled={pending} onClick={() => userAction('deactivate', user.id)}>Deactivate</button>
                       ) : user.activated_with_code && (

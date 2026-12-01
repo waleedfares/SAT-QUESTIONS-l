@@ -64,7 +64,7 @@ export function Identity({ name, email, avatar }: { name: string; email: string;
         <img className="avatar" src={avatar} alt="" referrerPolicy="no-referrer" onError={() => setFailedAvatar(avatar)} />
       ) : <span className="avatar avatar-fallback" aria-hidden="true">{initials}</span>}
       <div className="min-w-0">
-        <div className="identity-name">{name || email || 'Buyer'}</div>
+        <div className="identity-name">{name || email || 'Account'}</div>
         {name && email && <div className="muted text-sm break-all">{email}</div>}
       </div>
     </div>

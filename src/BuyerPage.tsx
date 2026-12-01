@@ -5,6 +5,26 @@ import { ErrorText, FileList, Identity, Status, useSession, useToast } from './u
 const users = buyerPB.collection<Buyer>('users');
 const library = buyerPB.collection<LibraryFile>('library_files');
 
+function SampleQuestion() {
+  return (
+    <aside className="sample-stage" aria-labelledby="sample-title">
+      <div className="sample-sheet">
+        <div className="sample-heading">
+          <h2 id="sample-title">Sample question</h2>
+          <span>Algebra</span>
+        </div>
+        <p className="sample-equation">3(2x − 1) = 21</p>
+        <p className="sample-prompt">What is the value of x?</p>
+        <ul className="sample-options">
+          {['2', '3', '4', '6'].map((answer, index) => (
+            <li key={answer}><span>{'ABCD'[index]}</span>{answer}</li>
+          ))}
+        </ul>
+      </div>
+    </aside>
+  );
+}
+
 export default function BuyerPage() {
   const { record, checking } = useSession<Buyer>(buyerPB, 'users');
   const { notify, toast } = useToast();
@@ -103,22 +123,24 @@ export default function BuyerPage() {
           <p className="muted" role="status">Checking session…</p>
         </main>
       ) : !record ? (
-        <main className="buyer-entry">
+        <main className="buyer-entry login-layout">
           <section className="buyer-card login-card" aria-labelledby="login-title">
-            <h1 id="login-title">Questions Library</h1>
-            <button className="btn btn-primary google-button" disabled={pending} onClick={() => void login()}>
+            <h1 id="login-title">Questions <span>Library</span></h1>
+            <button className="btn btn-secondary google-button" disabled={pending} onClick={() => void login()}>
               <span className="google-mark" aria-hidden="true">G</span>
               {pending ? 'Connecting…' : 'Login with Google'}
             </button>
             <ErrorText>{error}</ErrorText>
           </section>
+          <SampleQuestion />
         </main>
       ) : !record.is_active ? (
-        <main className="buyer-entry">
+        <main className="buyer-entry activation-layout">
           <section className="buyer-card activation-card" aria-labelledby="activation-title">
-            <Status active={false} />
-            <h1 id="activation-title">Activate your library</h1>
-            <p className="activation-help" id="activation-help">Use the 8-character code you received with your purchase.</p>
+            <div className="activation-heading">
+              <Status active={false} />
+              <h1 id="activation-title">Activate your library</h1>
+            </div>
             <form className="activation-form" onSubmit={(event) => void activate(event)}>
               <label className="field-label">
                 Enter code
@@ -126,7 +148,7 @@ export default function BuyerPage() {
                   className="field code-input" value={code}
                   onChange={(event) => setCode(event.target.value.replace(/\s/g, '').toUpperCase().slice(0, 8))}
                   placeholder="8-character code" autoCapitalize="characters" spellCheck={false}
-                  aria-describedby="activation-help" autoComplete="off" required
+                  autoComplete="off" required
                 />
               </label>
               <button className="btn btn-primary" type="submit" disabled={pending || code.length !== 8}>
@@ -134,21 +156,25 @@ export default function BuyerPage() {
               </button>
             </form>
             <ErrorText>{error}</ErrorText>
-            <div className="buyer-account activation-account">
-              <Identity name={record.name} email={record.email} avatar={record.avatar} />
-              <button className="btn btn-secondary btn-small" onClick={logout}>Log out</button>
-            </div>
           </section>
+          <aside className="activation-account" aria-label="Signed-in account">
+            <p className="account-label">Signed in as</p>
+            <Identity name={record.name} email={record.email} avatar={record.avatar} />
+            <button className="btn btn-secondary btn-small" onClick={logout}>Log out</button>
+          </aside>
         </main>
       ) : (
         <main className="buyer-library">
-          <div className="buyer-account library-account">
-            <Identity name={record.name} email={record.email} avatar={record.avatar} />
-            <button className="btn btn-secondary btn-small" onClick={logout}>Log out</button>
-          </div>
           <section aria-labelledby="library-title" className="library-content">
             <div className="library-heading">
               <h1 id="library-title" className="page-title">Your library</h1>
+              <div className="buyer-account library-account">
+                <Identity name={record.name} email={record.email} avatar={record.avatar} />
+                <button className="btn btn-secondary btn-small" onClick={logout}>Log out</button>
+              </div>
+            </div>
+            <div className="library-index">
+              <h2>Files</h2>
               {!!files?.length && <span className="library-count">{files.length} {files.length === 1 ? 'file' : 'files'}</span>}
             </div>
             <div className="buyer-files" aria-busy={!files && !fileError}>
