@@ -72,7 +72,7 @@ export function Identity({ name, email, avatar }: { name: string; email: string;
 }
 
 export function Status({ active }: { active: boolean }) {
-  return <span className={`pill ${active ? 'pill-positive' : 'pill-negative'}`}><i />{active ? 'Active' : 'NOT Active'}</span>;
+  return <span className={`pill ${active ? 'pill-positive' : 'pill-negative'}`}><i />{active ? 'Active' : 'Inactive'}</span>;
 }
 
 export function dateLabel(date: string) {

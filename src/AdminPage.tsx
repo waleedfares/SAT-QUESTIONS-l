@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { adminPB, errorMessage, type ActivationCode, type Buyer, type LibraryFile } from './pocketbase';
-import { dateLabel, ErrorText, FileList, Identity, Status, useSession, useToast } from './ui';
+import { adminPB, errorMessage, type Buyer, type LibraryFile } from './pocketbase';
+import { ErrorText, FileList, Identity, Status, useSession, useToast } from './ui';
 
-const codesCollection = adminPB.collection<ActivationCode>('activation_codes');
 const usersCollection = adminPB.collection<Buyer>('users');
 const filesCollection = adminPB.collection<LibraryFile>('library_files');
-const metrics = [
-  ['totalCodes', 'Total Codes'], ['unused', 'Unused'], ['used', 'Used'],
-  ['totalUsers', 'Total Users'], ['activeUsers', 'Active Users'], ['totalFiles', 'Total Files'],
-] as const;
 
-type Stats = Record<(typeof metrics)[number][0], number>;
-type Data = { stats: Stats; codes: ActivationCode[]; users: Buyer[]; files: LibraryFile[] };
-type AdminAction = 'deactivate' | 'reactivate' | 'deactivate-by-code' | 'delete-user';
+type Data = { users: Buyer[]; files: LibraryFile[] };
 
 export default function AdminPage() {
   const { record, checking } = useSession(adminPB, '_superusers');
@@ -65,21 +58,17 @@ function AdminDashboard({ email }: { email: string }) {
   const [data, setData] = useState<Data | null>(null);
   const [loadError, setLoadError] = useState('');
   const [pending, setPending] = useState(false);
-  const [label, setLabel] = useState('');
-  const [generated, setGenerated] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   async function load() {
     setLoadError('');
     try {
-      const [stats, codes, users, files] = await Promise.all([
-        adminPB.send<Stats>('/api/admin-stats', {}),
-        codesCollection.getFullList({ sort: '-created', expand: 'used_by' }),
+      const [users, files] = await Promise.all([
         usersCollection.getFullList({ sort: '-created' }),
         filesCollection.getFullList({ sort: '-created' }),
       ]);
-      setData({ stats, codes, users, files });
+      setData({ users, files });
     } catch (error) {
       setLoadError(errorMessage(error, 'Could not load the dashboard.'));
     }
@@ -99,38 +88,12 @@ function AdminDashboard({ email }: { email: string }) {
     }
   }
 
-  function generate(count: number) {
+  function toggleAccess(user: Buyer) {
+    const action = user.is_active ? 'deactivate' : 'activate';
     void change(async () => {
-      const result = await adminPB.send<{ codes: string[] }>('/api/generate-codes', {
-        method: 'POST', body: { count, label },
-      });
-      setGenerated(result.codes);
-      return count === 1 ? 'Code generated' : `${count} codes generated`;
-    }, 'Could not generate codes.');
-  }
-
-  async function copyCodes(codes: string[]) {
-    try {
-      await navigator.clipboard.writeText(codes.join('\n'));
-      notify(codes.length === 1 ? 'Code copied' : 'Codes copied');
-    } catch {
-      notify('Could not copy. Select and copy the codes manually.', true);
-    }
-  }
-
-  function userAction(action: AdminAction, id: string) {
-    void change(async () => {
-      await adminPB.send('/api/admin-action', { method: 'POST', body: { action, id } });
-      if (action === 'delete-user') return 'User deleted';
-      return action === 'reactivate' ? 'User reactivated' : 'User deactivated';
-    }, 'Could not update this user.');
-  }
-
-  function deleteCode(code: ActivationCode) {
-    void change(async () => {
-      await codesCollection.delete(code.id);
-      return 'Code deleted';
-    }, 'Could not delete the code.');
+      await adminPB.send('/api/admin-action', { method: 'POST', body: { action, id: user.id } });
+      return action === 'activate' ? 'Library access granted' : 'Library access revoked';
+    }, 'Could not change library access.');
   }
 
   function deleteFile(file: LibraryFile) {
@@ -208,100 +171,30 @@ function AdminDashboard({ email }: { email: string }) {
           <p className="empty">{loadError ? 'Files unavailable' : 'Loading files…'}</p>}
       </section>
 
-      <dl className="stat-grid">
-        {metrics.map(([key, name]) => (
-          <div className="panel stat" key={key}>
-            <dt>{name}</dt>
-            <dd>{data?.stats[key] ?? '–'}</dd>
+      <section className="panel section-panel admin-section">
+        <h2>Users</h2>
+        {!data ? <p className="empty">{loadError ? 'Users unavailable' : 'Loading users…'}</p> : !data.users.length ? (
+          <p className="empty">No users yet</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table user-table">
+              <thead><tr><th>User</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody>{data.users.map((user) => (
+                <tr key={user.id}>
+                  <td className="user-cell"><Identity name={user.name} email={user.email} avatar={user.avatar} /></td>
+                  <td className="row-status"><Status active={user.is_active} /></td>
+                  <td className="row-actions">
+                    <button className={`btn ${user.is_active ? 'btn-secondary' : 'btn-primary'} btn-small`}
+                      disabled={pending} onClick={() => toggleAccess(user)}>
+                      {user.is_active ? 'Deactivate' : 'Activate'}
+                    </button>
+                  </td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
-        ))}
-      </dl>
-
-        <section className="panel section-panel admin-section">
-          <h2>Activation codes</h2>
-          <div className="code-controls">
-            <label className="field-label w-full sm:w-60">Label <span className="muted">(optional)</span>
-              <input className="field" value={label} onChange={(event) => setLabel(event.target.value)} maxLength={200} />
-            </label>
-            <div className="code-buttons">
-              {[1, 10, 50].map((count) => (
-                <button key={count} className={`btn ${count === 1 ? 'btn-primary' : 'btn-secondary'}`} disabled={pending} onClick={() => generate(count)}>
-                  Generate {count}
-                </button>
-              ))}
-              {!!generated.length && <button className="btn btn-secondary" onClick={() => void copyCodes(generated)}>Copy latest batch</button>}
-            </div>
-          </div>
-          {!data ? <p className="empty">{loadError ? 'Codes unavailable' : 'Loading codes…'}</p> : !data.codes.length ? (
-            <p className="empty">No codes yet</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="data-table code-table">
-                <thead><tr><th>Code</th><th>Label</th><th>Status</th><th>Linked to</th><th>Actions</th></tr></thead>
-                <tbody>
-                  {data.codes.map((code) => {
-                    const linked = code.expand?.used_by;
-                    const fullCode = code.code_value;
-                    return (
-                      <tr key={code.id}>
-                        <td className="code-cell">
-                          <div className="code-pair">
-                            <code>{fullCode || code.code_preview}</code>
-                            {fullCode && <button className="btn btn-secondary btn-small" aria-label={`Copy code ${fullCode}`}
-                              onClick={() => void copyCodes([fullCode])}>Copy</button>}
-                          </div>
-                        </td>
-                        <td className={`code-label${code.label ? '' : ' empty-meta'}`}>{code.label || '–'}</td>
-                        <td className="row-status"><span className={`pill ${code.status === 'unused' ? 'pill-positive' : 'pill-neutral'}`}><i />
-                          {code.status === 'unused' ? 'Unused' : 'Used'}
-                        </span></td>
-                        <td className={`code-user${code.used_at ? '' : ' empty-meta'}`}>{code.used_at ? (
-                          <div>
-                            <Identity name={linked?.name || code.used_by_name} email={linked?.email || code.used_by_email} avatar={linked?.avatar || code.used_by_avatar} />
-                            <div className="muted mt-1 text-xs">{dateLabel(code.used_at)}{!code.used_by && ' · Account deleted'}</div>
-                          </div>
-                        ) : '–'}</td>
-                        <td className={`row-actions${code.status !== 'unused' && !code.used_by ? ' empty-meta' : ''}`}>{code.status === 'unused' ? (
-                          <button className="btn btn-danger btn-small" disabled={pending} onClick={() => deleteCode(code)}>Delete</button>
-                        ) : code.used_by ? (
-                          <button className="btn btn-secondary btn-small" disabled={pending || linked?.is_active === false}
-                            onClick={() => userAction('deactivate-by-code', code.id)}>Deactivate Linked User</button>
-                        ) : '–'}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        <section className="panel section-panel admin-section">
-          <h2>Users</h2>
-          {!data ? <p className="empty">{loadError ? 'Users unavailable' : 'Loading users…'}</p> : !data.users.length ? (
-            <p className="empty">No users yet</p>
-          ) : (
-            <div className="table-wrap">
-              <table className="data-table user-table">
-                <thead><tr><th>User</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>{data.users.map((user) => (
-                  <tr key={user.id}>
-                    <td className="user-cell"><Identity name={user.name} email={user.email} avatar={user.avatar} /></td>
-                    <td className="row-status"><Status active={user.is_active} /></td>
-                    <td className="row-actions"><div className="flex flex-wrap gap-2">
-                      {user.is_active ? (
-                        <button className="btn btn-secondary btn-small" disabled={pending} onClick={() => userAction('deactivate', user.id)}>Deactivate</button>
-                      ) : user.activated_with_code && (
-                        <button className="btn btn-secondary btn-small" disabled={pending} onClick={() => userAction('reactivate', user.id)}>Reactivate</button>
-                      )}
-                      <button className="btn btn-danger btn-small" disabled={pending} onClick={() => userAction('delete-user', user.id)}>Delete</button>
-                    </div></td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        )}
+      </section>
       {toast}
     </main>
   );

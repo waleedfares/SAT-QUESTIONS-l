@@ -125,7 +125,6 @@ button:disabled { opacity: .6; cursor: default; }
 }
 
 .field::placeholder { color: var(--muted); }
-.code-input, code { font-family: var(--font-mono); }
 
 .error-text {
   margin-top: 12px;
@@ -190,11 +189,8 @@ button:disabled { opacity: .6; cursor: default; }
 }
 
 .activation-card { min-width: 0; padding: 24px; }
-.activation-heading h1 { margin-top: 16px; font-size: clamp(2rem, 6vw, 3.75rem); font-weight: 600; line-height: 1; letter-spacing: -.05em; text-wrap: balance; }
-.activation-form { display: grid; gap: 12px; margin-top: 24px; }
-.activation-form .field, .activation-form .btn { min-height: 48px; }
-.activation-form .code-input { letter-spacing: .12em; }
-.activation-form .code-input::placeholder { letter-spacing: normal; font-family: var(--font-sans); }
+.activation-card h1 { font-size: clamp(2rem, 6vw, 3.75rem); font-weight: 600; line-height: 1; letter-spacing: -.05em; text-wrap: balance; }
+.activation-card p { max-width: 32ch; margin-top: 16px; color: var(--muted); line-height: 1.55; }
 
 .activation-account {
   display: grid;
@@ -264,7 +260,6 @@ button:disabled { opacity: .6; cursor: default; }
 .pill i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .pill-positive { color: #245540; background: #edf1e9; border-color: #bccbc0; }
 .pill-negative { color: var(--danger); background: var(--danger-paper); border-color: #d8afa5; }
-.pill-neutral { color: var(--muted); background: var(--paper); }
 
 .empty { padding-block: 16px 4px; color: var(--muted); }
 .file-list { margin-top: 12px; }
@@ -294,24 +289,7 @@ button:disabled { opacity: .6; cursor: default; }
 
 .file-title { font-weight: 600; overflow-wrap: anywhere; }
 
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  border: 1px solid var(--border);
-  background: var(--border);
-  margin-top: 24px;
-}
-
-.stat { padding: 12px 16px; border: 0; border-radius: 0; }
-.stat dt { color: var(--muted); font-size: .8125rem; }
-.stat dd { margin-top: 4px; font: 500 1.625rem/1.2 var(--font-mono); }
 .admin-section { margin-top: 24px; }
-
-.code-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin-top: 16px; }
-.code-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.code-pair { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.code-pair code { background: var(--raised); padding: 4px 8px; font-size: .875rem; }
 
 .table-wrap { overflow-x: auto; margin-top: 16px; }
 .data-table { width: 100%; border-collapse: collapse; font-size: .875rem; text-align: left; }
@@ -383,13 +361,10 @@ button:disabled { opacity: .6; cursor: default; }
 
   .data-table tbody tr + tr { margin-top: 8px; }
   .data-table td { display: block; padding: 0; border: 0; }
-  .data-table .empty-meta { display: none; }
   .data-table .identity { min-width: 0; }
   .data-table .row-status { justify-self: end; }
   .data-table .btn { white-space: nowrap; }
   .data-table .row-actions { grid-column: 1 / -1; }
-  .code-label, .code-user { grid-column: 1 / -1; }
-  .code-table .row-status { grid-column: 2; grid-row: 1; }
 }
 
 @media (min-width: 44rem) {
@@ -402,19 +377,12 @@ button:disabled { opacity: .6; cursor: default; }
   .activation-layout { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); margin-block: 80px; }
   .activation-card { padding: 40px; }
   .activation-account { padding: 24px; border-top: 0; border-left: 1px solid var(--text); }
-  .activation-form { margin-top: 32px; }
-  .activation-form .btn { justify-self: start; min-width: 152px; }
   .buyer-library { width: min(calc(100% - 64px), 1120px); padding-block: 64px 80px; }
   .library-heading { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 32px; padding-bottom: 32px; }
   .library-account { max-width: 384px; }
   .library-index { margin-top: 32px; padding-inline: 20px; }
   .buyer-files .file-row { flex-wrap: nowrap; padding: 16px 20px; }
   .buyer-files .file-actions { flex-wrap: nowrap; flex-shrink: 0; }
-  .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (min-width: 64rem) {
-  .stat-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {

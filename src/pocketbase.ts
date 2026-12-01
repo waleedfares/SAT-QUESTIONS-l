@@ -12,7 +12,6 @@ export interface Buyer extends RecordModel {
   email: string;
   avatar: string;
   is_active: boolean;
-  activated_with_code: string;
 }
 
 export interface LibraryFile extends RecordModel {
@@ -20,19 +19,6 @@ export interface LibraryFile extends RecordModel {
   file: string;
   size: number;
   created: string;
-}
-
-export interface ActivationCode extends RecordModel {
-  code_value?: string;
-  code_preview: string;
-  status: 'unused' | 'used';
-  label: string;
-  used_by: string;
-  used_by_email: string;
-  used_by_name: string;
-  used_by_avatar: string;
-  used_at: string;
-  expand?: { used_by?: Buyer };
 }
 
 export function errorMessage(error: unknown, fallback: string) {

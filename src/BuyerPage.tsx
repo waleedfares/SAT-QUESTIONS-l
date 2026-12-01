@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { buyerPB, errorMessage, type Buyer, type LibraryFile } from './pocketbase';
-import { ErrorText, FileList, Identity, Status, useSession, useToast } from './ui';
+import { ErrorText, FileList, Identity, useSession, useToast } from './ui';
 
 const users = buyerPB.collection<Buyer>('users');
 const library = buyerPB.collection<LibraryFile>('library_files');
@@ -8,7 +8,6 @@ const library = buyerPB.collection<LibraryFile>('library_files');
 export default function BuyerPage() {
   const { record, checking } = useSession<Buyer>(buyerPB, 'users');
   const { notify, toast } = useToast();
-  const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [files, setFiles] = useState<LibraryFile[] | null>(null);
@@ -68,31 +67,9 @@ export default function BuyerPage() {
     }
   }
 
-  async function activate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!record) return;
-    setPending(true);
-    setError('');
-    try {
-      await buyerPB.send('/api/activate', { method: 'POST', body: { code } });
-      const updated = await users.getOne(record.id);
-      if (buyerPB.authStore.record?.id !== updated.id) return;
-      buyerPB.authStore.save(buyerPB.authStore.token, updated);
-      setCode('');
-      notify('Library activated');
-    } catch (error) {
-      if (buyerPB.authStore.record?.id === record.id) {
-        setError(errorMessage(error, 'Could not activate. Try again.'));
-      }
-    } finally {
-      setPending(false);
-    }
-  }
-
   function logout() {
     buyerPB.authStore.clear();
     setError('');
-    setCode('');
     setFiles(null);
   }
 
@@ -116,25 +93,8 @@ export default function BuyerPage() {
       ) : !record.is_active ? (
         <main className="buyer-entry activation-layout">
           <section className="buyer-card activation-card" aria-labelledby="activation-title">
-            <div className="activation-heading">
-              <Status active={false} />
-              <h1 id="activation-title">Activate your library</h1>
-            </div>
-            <form className="activation-form" onSubmit={(event) => void activate(event)}>
-              <label className="field-label">
-                Enter code
-                <input
-                  className="field code-input" value={code}
-                  onChange={(event) => setCode(event.target.value.replace(/\s/g, '').toUpperCase().slice(0, 8))}
-                  placeholder="8-character code" autoCapitalize="characters" spellCheck={false}
-                  autoComplete="off" required
-                />
-              </label>
-              <button className="btn btn-primary" type="submit" disabled={pending || code.length !== 8}>
-                {pending ? 'Activating…' : 'Activate library'}
-              </button>
-            </form>
-            <ErrorText>{error}</ErrorText>
+            <h1 id="activation-title">Waiting for access</h1>
+            <p>Your library will open here once an admin activates your account.</p>
           </section>
           <aside className="activation-account" aria-label="Signed-in account">
             <p className="account-label">Signed in as</p>
