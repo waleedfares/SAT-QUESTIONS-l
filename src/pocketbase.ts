@@ -19,6 +19,7 @@ export interface LibraryFile extends RecordModel {
   file: string;
   size: number;
   created: string;
+  r2_url?: string;
 }
 
 export function errorMessage(error: unknown, fallback: string) {
@@ -32,6 +33,16 @@ export function errorMessage(error: unknown, fallback: string) {
 }
 
 export async function openFile(pb: PocketBase, file: LibraryFile, download: boolean) {
+  if (download && pb === buyerPB && file.r2_url) {
+    const current = await pb.collection<LibraryFile>('library_files').getOne(file.id, { fields: 'r2_url' });
+    if (current.r2_url && /^https:\/\/pub-[a-f0-9]+\.r2\.dev\//i.test(current.r2_url)) {
+      const link = document.createElement('a');
+      link.href = current.r2_url;
+      link.referrerPolicy = 'no-referrer';
+      link.click();
+      return;
+    }
+  }
   const tab = download ? null : window.open('about:blank', '_blank');
   if (!download && !tab) throw new Error('The browser blocked the preview tab.');
   if (tab) tab.opener = null;
