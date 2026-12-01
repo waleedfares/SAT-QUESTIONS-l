@@ -1,6 +1,6 @@
 import PocketBase, { ClientResponseError, LocalAuthStore, type RecordModel } from 'pocketbase';
 
-const baseURL = import.meta.env.VITE_POCKETBASE_URL || 'https://16-171-33-183.sslip.io';
+const baseURL = import.meta.env.VITE_POCKETBASE_URL || 'https://13-60-30-134.sslip.io';
 
 export const buyerPB = new PocketBase(baseURL, new LocalAuthStore('questions-buyer'));
 export const adminPB = new PocketBase(baseURL, new LocalAuthStore('questions-admin'));
