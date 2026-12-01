@@ -23,6 +23,7 @@ export interface LibraryFile extends RecordModel {
 }
 
 export interface ActivationCode extends RecordModel {
+  code_value?: string;
   code_preview: string;
   status: 'unused' | 'used';
   label: string;
@@ -50,13 +51,34 @@ export async function openFile(pb: PocketBase, file: LibraryFile, download: bool
   if (tab) tab.opener = null;
   try {
     const token = await pb.files.getToken();
-    const url = pb.files.getURL(file, file.file, { token, ...(download && { download: true }) });
+    const path = `/api/files/${file.collectionId}/${file.id}/${encodeURIComponent(file.file)}`;
+    let content: Blob | undefined;
+    await pb.send(path, {
+      query: { token },
+      fetch: async (url, options) => {
+        const response = await fetch(url, { ...options, cache: 'no-store' });
+        if (!response.ok) return response;
+        content = await response.blob();
+        return new Response(null, { status: 204 });
+      },
+    });
+    if (!content) throw new Error('The server returned an empty file response.');
+    const url = URL.createObjectURL(content);
     if (tab) {
       tab.location.replace(url);
+      const check = window.setInterval(() => {
+        if (!tab.closed) return;
+        window.clearInterval(check);
+        URL.revokeObjectURL(url);
+      }, 2000);
     } else {
       const link = document.createElement('a');
       link.href = url;
+      const extension = file.file.split('.').pop();
+      link.download = extension && !file.title.toLowerCase().endsWith('.' + extension)
+        ? `${file.title}.${extension}` : file.title;
       link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
   } catch (error) {
     tab?.close();

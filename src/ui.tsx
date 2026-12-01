@@ -54,20 +54,6 @@ export function useToast() {
   };
 }
 
-export function Header({ admin = false, onLogout }: { admin?: boolean; onLogout?: () => void }) {
-  return (
-    <header className="site-header">
-      <div className="shell flex items-center justify-between gap-4">
-        <a className="brand" href={admin ? '/admin' : '/'}>
-          <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
-          <span>Questions Library</span>
-        </a>
-        {onLogout && <button className="btn btn-secondary btn-small" onClick={onLogout}>Log out</button>}
-      </div>
-    </header>
-  );
-}
-
 export function Identity({ name, email, avatar }: { name: string; email: string; avatar: string }) {
   const [failedAvatar, setFailedAvatar] = useState('');
   const initials = (name || email || '?').trim().split(/\s+/).slice(0, 2)
@@ -106,18 +92,22 @@ export function FileList({ rows, pb, notify, onDelete, pending }: {
   onDelete?: (file: LibraryFile) => void;
   pending?: boolean;
 }) {
+  const [opening, setOpening] = useState<{ id: string; download: boolean } | null>(null);
   if (!rows.length) return <p className="empty">No files yet</p>;
   return (
     <ul className="file-list">
       {rows.map((file) => {
         const extension = file.file.split('.').pop()?.toUpperCase();
         async function open(download: boolean) {
+          setOpening({ id: file.id, download });
           try {
             await openFile(pb, file, download);
           } catch (error) {
             const fallback = error instanceof Error && !(error instanceof ClientResponseError)
               ? error.message : 'Could not open this file. Try again.';
             notify(errorMessage(error, fallback), true);
+          } finally {
+            setOpening(null);
           }
         }
         return (
@@ -130,8 +120,12 @@ export function FileList({ rows, pb, notify, onDelete, pending }: {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {!onDelete && <button className="btn btn-secondary btn-small" onClick={() => void open(false)}>View</button>}
-              <button className="btn btn-secondary btn-small" onClick={() => void open(true)}>Download</button>
+              {!onDelete && <button className="btn btn-secondary btn-small" disabled={!!opening} onClick={() => void open(false)}>
+                {opening?.id === file.id && !opening.download ? 'Opening…' : 'View'}
+              </button>}
+              <button className="btn btn-secondary btn-small" disabled={!!opening} onClick={() => void open(true)}>
+                {opening?.id === file.id && opening.download ? 'Downloading…' : 'Download'}
+              </button>
               {onDelete && <button className="btn btn-danger btn-small" disabled={pending} onClick={() => onDelete(file)}>Delete</button>}
             </div>
           </li>

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { adminPB, errorMessage, type ActivationCode, type Buyer, type LibraryFile } from './pocketbase';
-import { dateLabel, ErrorText, FileList, Header, Identity, Status, useSession, useToast } from './ui';
+import { dateLabel, ErrorText, FileList, Identity, Status, useSession, useToast } from './ui';
 
 const codesCollection = adminPB.collection<ActivationCode>('activation_codes');
 const usersCollection = adminPB.collection<Buyer>('users');
 const filesCollection = adminPB.collection<LibraryFile>('library_files');
-const tabs = ['Codes', 'Users', 'Files'] as const;
 const metrics = [
   ['totalCodes', 'Total Codes'], ['unused', 'Unused'], ['used', 'Used'],
   ['totalUsers', 'Total Users'], ['activeUsers', 'Active Users'], ['totalFiles', 'Total Files'],
@@ -36,7 +35,6 @@ export default function AdminPage() {
 
   return (
     <>
-      <Header admin onLogout={record ? () => adminPB.authStore.clear() : undefined} />
       {checking ? <main className="shell main-space muted">Checking session…</main> : record ? (
         <AdminDashboard key={record.id} email={String(record.email)} />
       ) : (
@@ -64,7 +62,6 @@ export default function AdminPage() {
 
 function AdminDashboard({ email }: { email: string }) {
   const { notify, toast } = useToast();
-  const [tab, setTab] = useState<(typeof tabs)[number]>('Codes');
   const [data, setData] = useState<Data | null>(null);
   const [loadError, setLoadError] = useState('');
   const [pending, setPending] = useState(false);
@@ -112,17 +109,16 @@ function AdminDashboard({ email }: { email: string }) {
     }, 'Could not generate codes.');
   }
 
-  async function copyCodes() {
+  async function copyCodes(codes: string[]) {
     try {
-      await navigator.clipboard.writeText(generated.join('\n'));
-      notify('Codes copied');
+      await navigator.clipboard.writeText(codes.join('\n'));
+      notify(codes.length === 1 ? 'Code copied' : 'Codes copied');
     } catch {
       notify('Could not copy. Select and copy the codes manually.', true);
     }
   }
 
   function userAction(action: AdminAction, id: string) {
-    if (action === 'delete-user' && !window.confirm('Delete this buyer account?')) return;
     void change(async () => {
       await adminPB.send('/api/admin-action', { method: 'POST', body: { action, id } });
       if (action === 'delete-user') return 'Buyer deleted';
@@ -131,7 +127,6 @@ function AdminDashboard({ email }: { email: string }) {
   }
 
   function deleteCode(code: ActivationCode) {
-    if (!window.confirm(`Delete unused code ${code.code_preview}?`)) return;
     void change(async () => {
       await codesCollection.delete(code.id);
       return 'Code deleted';
@@ -139,7 +134,6 @@ function AdminDashboard({ email }: { email: string }) {
   }
 
   function deleteFile(file: LibraryFile) {
-    if (!window.confirm(`Delete “${file.title}” from the library?`)) return;
     void change(async () => {
       await filesCollection.delete(file.id);
       return 'File deleted';
@@ -178,7 +172,42 @@ function AdminDashboard({ email }: { email: string }) {
 
   return (
     <main className="shell main-space">
-      <h1 className="page-title mb-6">Library admin</h1>
+      <div className="dashboard-heading">
+        <h1 className="page-title">Library admin</h1>
+        <button className="btn btn-secondary btn-small" onClick={() => adminPB.authStore.clear()}>Log out</button>
+      </div>
+      {loadError && <div className="my-4 flex flex-wrap items-center gap-3">
+        <ErrorText>{loadError}</ErrorText>
+        <button className="btn btn-secondary btn-small" disabled={pending} onClick={() => void load()}>Retry</button>
+      </div>}
+
+      <section className="panel section-panel upload-panel">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2>Library files</h2>
+          {data && <span className="muted text-sm">{data.files.length} {data.files.length === 1 ? 'file' : 'files'}</span>}
+        </div>
+        <div className={`dropzone ${dragging ? 'dropzone-active' : ''}`}
+          onDragOver={(event) => { event.preventDefault(); if (!pending) setDragging(true); }}
+          onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
+          onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files); }}>
+          <div>
+            <p className="font-semibold">{pending ? 'Working…' : 'Drag and drop files here'}</p>
+            <p className="muted mt-1 text-sm">PDF, JPG, PNG, DOCX or ZIP · Up to 200 MB per file</p>
+          </div>
+          <button type="button" className="btn btn-primary" disabled={pending} onClick={() => fileInput.current?.click()}>
+            Upload files
+          </button>
+          <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.zip" hidden multiple
+            onChange={(event) => {
+              if (event.currentTarget.files) void upload(event.currentTarget.files);
+              event.currentTarget.value = '';
+            }}
+          />
+        </div>
+        {data ? <FileList rows={data.files} pb={adminPB} notify={notify} onDelete={deleteFile} pending={pending} /> :
+          <p className="empty">{loadError ? 'Files unavailable' : 'Loading files…'}</p>}
+      </section>
+
       <dl className="stat-grid">
         {metrics.map(([key, name]) => (
           <div className="panel stat" key={key}>
@@ -187,19 +216,8 @@ function AdminDashboard({ email }: { email: string }) {
           </div>
         ))}
       </dl>
-      {loadError && <div className="my-4 flex flex-wrap items-center gap-3">
-        <ErrorText>{loadError}</ErrorText>
-        <button className="btn btn-secondary btn-small" disabled={pending} onClick={() => void load()}>Retry</button>
-      </div>}
 
-      <nav className="tabs" aria-label="Library admin sections">
-        {tabs.map((item) => (
-          <button key={item} className="tab" aria-current={tab === item ? 'page' : undefined} onClick={() => setTab(item)}>{item}</button>
-        ))}
-      </nav>
-
-      {tab === 'Codes' && (
-        <section className="panel section-panel">
+        <section className="panel section-panel mt-5">
           <h2>Activation codes</h2>
           <div className="mt-4 flex flex-wrap items-end gap-3">
             <label className="field-label w-full sm:w-60">Label <span className="muted">(optional)</span>
@@ -211,22 +229,9 @@ function AdminDashboard({ email }: { email: string }) {
                   Generate {count}
                 </button>
               ))}
+              {!!generated.length && <button className="btn btn-secondary" onClick={() => void copyCodes(generated)}>Copy latest batch</button>}
             </div>
           </div>
-          {!!generated.length && (
-            <div className="generated">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3>New codes</h3>
-                  <p className="muted text-sm">Copy them before leaving this page or generating another batch.</p>
-                </div>
-                <button className="btn btn-secondary btn-small" onClick={() => void copyCodes()}>Copy All</button>
-              </div>
-              <div className="generated-grid">
-                {generated.map((code) => <code key={code}>{code}</code>)}
-              </div>
-            </div>
-          )}
           {!data ? <p className="empty">{loadError ? 'Codes unavailable' : 'Loading codes…'}</p> : !data.codes.length ? (
             <p className="empty">No codes yet</p>
           ) : (
@@ -236,9 +241,16 @@ function AdminDashboard({ email }: { email: string }) {
                 <tbody>
                   {data.codes.map((code) => {
                     const linked = code.expand?.used_by;
+                    const fullCode = code.code_value;
                     return (
                       <tr key={code.id}>
-                        <td><code>{code.code_preview}</code></td>
+                        <td>
+                          <div className="code-pair">
+                            <code>{fullCode || code.code_preview}</code>
+                            {fullCode && <button className="btn btn-secondary btn-small" aria-label={`Copy code ${fullCode}`}
+                              onClick={() => void copyCodes([fullCode])}>Copy</button>}
+                          </div>
+                        </td>
                         <td>{code.label || '–'}</td>
                         <td><span className={`pill ${code.status === 'unused' ? 'pill-positive' : 'pill-neutral'}`}><i />
                           {code.status === 'unused' ? 'Unused' : 'Used'}
@@ -263,10 +275,8 @@ function AdminDashboard({ email }: { email: string }) {
             </div>
           )}
         </section>
-      )}
 
-      {tab === 'Users' && (
-        <section className="panel section-panel">
+        <section className="panel section-panel mt-5">
           <h2>Users</h2>
           {!data ? <p className="empty">{loadError ? 'Users unavailable' : 'Loading users…'}</p> : !data.users.length ? (
             <p className="empty">No users yet</p>
@@ -292,31 +302,6 @@ function AdminDashboard({ email }: { email: string }) {
             </div>
           )}
         </section>
-      )}
-
-      {tab === 'Files' && (
-        <section className="panel section-panel">
-          <h2>Library files</h2>
-          <div className={`dropzone ${dragging ? 'dropzone-active' : ''}`}
-            onDragOver={(event) => { event.preventDefault(); if (!pending) setDragging(true); }}
-            onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
-            onDrop={(event) => { event.preventDefault(); setDragging(false); void upload(event.dataTransfer.files); }}>
-            <p>{pending ? 'Working…' : 'Drag and drop files here'}</p>
-            <p className="muted text-sm">PDF, JPG, PNG, DOCX or ZIP · Up to 200 MB per file</p>
-            <button type="button" className="btn btn-primary btn-small" disabled={pending} onClick={() => fileInput.current?.click()}>
-              Choose files
-            </button>
-            <input ref={fileInput} type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.zip" hidden multiple
-              onChange={(event) => {
-                if (event.currentTarget.files) void upload(event.currentTarget.files);
-                event.currentTarget.value = '';
-              }}
-            />
-          </div>
-          {data ? <FileList rows={data.files} pb={adminPB} notify={notify} onDelete={deleteFile} pending={pending} /> :
-            <p className="empty">{loadError ? 'Files unavailable' : 'Loading files…'}</p>}
-        </section>
-      )}
       {toast}
     </main>
   );

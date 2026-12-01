@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { buyerPB, errorMessage, type Buyer, type LibraryFile } from './pocketbase';
-import { ErrorText, FileList, Header, Identity, Status, useSession, useToast } from './ui';
+import { ErrorText, FileList, Identity, Status, useSession, useToast } from './ui';
 
 const users = buyerPB.collection<Buyer>('users');
 const library = buyerPB.collection<LibraryFile>('library_files');
@@ -98,7 +98,6 @@ export default function BuyerPage() {
 
   return (
     <>
-      <Header onLogout={record ? logout : undefined} />
       {checking ? <main className="shell main-space muted">Checking session…</main> : !record ? (
         <main className="shell sign-in">
           <div className="sign-in-card">
@@ -123,8 +122,9 @@ export default function BuyerPage() {
         </main>
       ) : (
         <main className="shell main-space">
-          <div className="mb-7">
+          <div className="dashboard-heading">
             <h1 className="page-title">Your library</h1>
+            <button className="btn btn-secondary btn-small" onClick={logout}>Log out</button>
           </div>
           <div className="panel account-panel">
             <Identity name={record.name} email={record.email} avatar={record.avatar} />
