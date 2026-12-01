@@ -5,26 +5,6 @@ import { ErrorText, FileList, Identity, Status, useSession, useToast } from './u
 const users = buyerPB.collection<Buyer>('users');
 const library = buyerPB.collection<LibraryFile>('library_files');
 
-function SampleQuestion() {
-  return (
-    <aside className="sample-stage" aria-labelledby="sample-title">
-      <div className="sample-sheet">
-        <div className="sample-heading">
-          <h2 id="sample-title">Sample question</h2>
-          <span>Algebra</span>
-        </div>
-        <p className="sample-equation">3(2x − 1) = 21</p>
-        <p className="sample-prompt">What is the value of x?</p>
-        <ul className="sample-options">
-          {['2', '3', '4', '6'].map((answer, index) => (
-            <li key={answer}><span>{'ABCD'[index]}</span>{answer}</li>
-          ))}
-        </ul>
-      </div>
-    </aside>
-  );
-}
-
 export default function BuyerPage() {
   const { record, checking } = useSession<Buyer>(buyerPB, 'users');
   const { notify, toast } = useToast();
@@ -123,7 +103,7 @@ export default function BuyerPage() {
           <p className="muted" role="status">Checking session…</p>
         </main>
       ) : !record ? (
-        <main className="buyer-entry login-layout">
+        <main className="buyer-entry">
           <section className="buyer-card login-card" aria-labelledby="login-title">
             <h1 id="login-title">Questions <span>Library</span></h1>
             <button className="btn btn-secondary google-button" disabled={pending} onClick={() => void login()}>
@@ -132,7 +112,6 @@ export default function BuyerPage() {
             </button>
             <ErrorText>{error}</ErrorText>
           </section>
-          <SampleQuestion />
         </main>
       ) : !record.is_active ? (
         <main className="buyer-entry activation-layout">
