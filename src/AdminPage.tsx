@@ -1,26 +1,31 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { adminPB, errorMessage, type Buyer, type LibraryFile } from './pocketbase';
 import { ErrorText, FileList, Identity, Status, useSession, useToast } from './ui';
 
 const usersCollection = adminPB.collection<Buyer>('users');
 const filesCollection = adminPB.collection<LibraryFile>('library_files');
+const adminEmail = 'waleed.m.alfares@gmail.com';
 
-type Data = { users: Buyer[]; files: LibraryFile[] };
+type AdminUser = Pick<Buyer, 'id' | 'email' | 'name' | 'avatar' | 'is_active'>;
+type Data = { users: AdminUser[]; files: LibraryFile[] };
 
 export default function AdminPage() {
-  const { record, checking } = useSession(adminPB, '_superusers');
+  const { record, checking } = useSession<Buyer>(adminPB, 'users');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
-  async function login(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  async function login() {
     setPending(true);
     setError('');
+    adminPB.authStore.clear();
     try {
-      await adminPB.collection('_superusers').authWithPassword(String(form.get('email')), String(form.get('password')));
+      const { record } = await usersCollection.authWithOAuth2({ provider: 'google' });
+      if (record.email !== adminEmail) {
+        adminPB.authStore.clear();
+        setError('This Google account does not have admin access.');
+      }
     } catch (error) {
-      setError(errorMessage(error, 'Could not sign in. Try again.'));
+      setError(errorMessage(error, 'Could not sign in with Google. Try again.'));
     } finally {
       setPending(false);
     }
@@ -28,23 +33,16 @@ export default function AdminPage() {
 
   return (
     <>
-      {checking ? <main className="shell main-space muted">Checking session…</main> : record ? (
-        <AdminDashboard key={record.id} email={String(record.email)} />
+      {checking ? <main className="shell main-space muted">Checking session…</main> : record?.email === adminEmail ? (
+        <AdminDashboard key={record.id} email={record.email} />
       ) : (
         <main className="shell sign-in">
           <section className="panel admin-login">
             <h1 className="page-title">Admin sign in</h1>
-            <form className="mt-6 grid gap-4" onSubmit={(event) => void login(event)}>
-              <label className="field-label">Email
-                <input className="field" name="email" type="email" autoComplete="username" required />
-              </label>
-              <label className="field-label">Password
-                <input className="field" name="password" type="password" autoComplete="current-password" required />
-              </label>
-              <button className="btn btn-primary mt-1" type="submit" disabled={pending}>
-                {pending ? 'Signing in…' : 'Sign in'}
-              </button>
-            </form>
+            <button className="btn btn-secondary google-button mt-6" disabled={pending} onClick={() => void login()}>
+              <span className="google-mark" aria-hidden="true">G</span>
+              {pending ? 'Connecting…' : 'Sign in with Google'}
+            </button>
             <ErrorText>{error}</ErrorText>
           </section>
         </main>
@@ -65,7 +63,7 @@ function AdminDashboard({ email }: { email: string }) {
     setLoadError('');
     try {
       const [users, files] = await Promise.all([
-        usersCollection.getFullList({ sort: '-created' }),
+        adminPB.send<AdminUser[]>('/api/admin-users', { method: 'GET' }),
         filesCollection.getFullList({ sort: '-created' }),
       ]);
       setData({ users, files });
@@ -88,7 +86,7 @@ function AdminDashboard({ email }: { email: string }) {
     }
   }
 
-  function toggleAccess(user: Buyer) {
+  function toggleAccess(user: AdminUser) {
     const action = user.is_active ? 'deactivate' : 'activate';
     void change(async () => {
       await adminPB.send('/api/admin-action', { method: 'POST', body: { action, id: user.id } });
